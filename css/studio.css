@@ -139,3 +139,8 @@ dialog::backdrop { background: #04070bcc; }
 @media (max-width: 650px) {
   .library-tools > input, .library-tools > select { flex: 1 1 140px; min-width: 0; }
 }
+
+.hint { color: var(--muted); font-size: 11px; line-height: 1.5; margin: 0; padding: 7px 12px; border-bottom: 1px solid var(--line); }
+.inspector .hint { margin: 0 9px 9px; border: 0; padding: 0; }
+.title .actions { justify-content: flex-end; }
+@media (max-width: 650px) { .title .actions { justify-content: flex-start; } }
