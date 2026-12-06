@@ -13,7 +13,7 @@ function getAudioContext() {
   return audioCtx;
 }
 
-export function synthesizeBuffer(params) {
+export function synthesizeBuffer(params, random = Math.random) {
   const p = { ...params };
   const attack = Math.pow(p.attack, 2) * 100000;
   const sustain = Math.pow(p.sustain, 2) * 100000;
@@ -53,7 +53,7 @@ export function synthesizeBuffer(params) {
   const fdphase = Math.pow(p.phaserSweep, 2) * 1.0 * (p.phaserSweep < 0 ? -1 : 1);
 
   const noiseBuffer = new Float32Array(32);
-  for (let i = 0; i < 32; i++) noiseBuffer[i] = Math.random() * 2.0 - 1.0;
+  for (let i = 0; i < 32; i++) noiseBuffer[i] = random() * 2.0 - 1.0;
 
   let phase = 0;
   let envStage = 0;
@@ -90,7 +90,7 @@ export function synthesizeBuffer(params) {
       if (phase >= rfperiod) {
         phase %= rfperiod;
         if (p.waveform === 'noise') {
-          for (let n = 0; n < 32; n++) noiseBuffer[n] = Math.random() * 2.0 - 1.0;
+          for (let n = 0; n < 32; n++) noiseBuffer[n] = random() * 2.0 - 1.0;
         }
       }
 
