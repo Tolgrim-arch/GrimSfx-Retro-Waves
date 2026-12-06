@@ -5,6 +5,10 @@ import { drawWave } from './scope.js';
 
 const $ = id => document.getElementById(id);
 const key = 'grimsfx.studio.v1';
+const historyKey = 'grimsfx.studio.history.v1';
+const help = {
+  wave:'Forma básica que genera la capa. FM crea tonos metálicos.', freq:'Altura inicial del sonido. Más Hz producen un tono más agudo.', sweep:'Cambia el tono a lo largo del sonido. Un valor negativo lo hace descender.', curve:'Determina cuándo se concentra el barrido del tono.', duty:'Proporción de cada ciclo en que el pulso está encendido.', fmIndex:'Intensidad de la modulación FM.', fmRatio:'Relación entre el tono principal y el modulador FM.', noise:'Cantidad de ruido mezclado con el oscilador.', color:'Textura del ruido: blanco brillante, rosa suave o marrón grave.', lfoTarget:'Parámetro que mueve el oscilador de baja frecuencia.', lfoRate:'Velocidad de la oscilación periódica.', lfoDepth:'Intensidad de la oscilación periódica.', attack:'Tiempo que tarda en alcanzar el volumen máximo.', decay:'Tiempo de descenso hasta el nivel de sostén.', hold:'Duración del nivel de sostén.', sustain:'Volumen durante el tramo de sostén.', release:'Tiempo que tarda en apagarse el sonido.', offset:'Retrasa el comienzo de esta capa.', repeat:'Número de veces que se dispara esta capa.', interval:'Tiempo entre las repeticiones de la capa.', filter:'Selecciona qué frecuencias conserva el filtro.', cutoff:'Frecuencia a partir de la cual actúa el filtro.', filterSweep:'Mueve la frecuencia de corte durante el sonido.', resonance:'Realza las frecuencias cercanas al corte.', drive:'Añade distorsión y armónicos.', bits:'Reduce la resolución para una textura digital.', downsample:'Mantiene cada muestra durante más tiempo para un sonido áspero.', reverse:'Reproduce esta capa al revés.', echo:'Volumen de las repeticiones del eco.', echoTime:'Separación temporal entre ecos.', feedback:'Cuánto de cada eco alimenta el siguiente.'
+};
 const copy = value => structuredClone(value);
 const status = message => { $('status').textContent = message; };
 const time = value => value.toFixed(3) + ' s';
@@ -18,6 +22,13 @@ try {
 
 let active = 0, tab = 'Síntesis', favoritesOnly = false;
 const past = [], future = [];
+try {
+  const history = JSON.parse(sessionStorage.getItem(historyKey));
+  if (history?.current === JSON.stringify(project)) {
+    past.push(...history.past.map(parseProject));
+    future.push(...history.future.map(parseProject));
+  }
+} catch { /* El historial de sesión es opcional. */ }
 let lastSaved = copy(project);
 let worker, inFlight = 0, requested = 0, renderTimer, result, resultId = 0;
 const pendingAudio = new Map();
@@ -84,7 +95,9 @@ function persist() {
   lastSaved = copy(project);
   try { localStorage.setItem(key,JSON.stringify(project)); } catch { status('No se pudo guardar en este navegador.'); }
   $('undo').disabled = !past.length;
-  $('redo').disabled = !future.length;
+  $('redo').disabled = $('redo-top').disabled = !future.length;
+  $('undo-top').disabled = !past.length;
+  try { sessionStorage.setItem(historyKey,JSON.stringify({current:JSON.stringify(project),past,future})); } catch { /* La sesión puede estar llena. */ }
 }
 function restore(from,to) {
   if (!from.length) return;
@@ -123,6 +136,7 @@ function renderNow() {
       resultId = data.id;
       updateMeta();
       if (!source) paint();
+      else if (loop) start(true);
       const actions = [...pendingAudio.values()];
       pendingAudio.clear();
       actions.forEach(action => action(result));
@@ -177,7 +191,7 @@ function paint(position = 0) {
     lastStep = step;
   }
 }
-function start() {
+function start(live = false) {
   const token = ++playToken;
   const Audio = window.AudioContext ?? window.webkitAudioContext;
   if (!Audio) return status('Este navegador no admite Web Audio.');
@@ -204,7 +218,7 @@ function start() {
         playback = audio;
         startTime = ctx.currentTime;
         next.start();
-        status('Reproduciendo');
+        status(live ? 'Reproduciendo · cambios aplicados' : 'Reproduciendo');
         animate();
       } catch { status('No se pudo reproducir el audio.'); }
     });
@@ -286,6 +300,7 @@ function showLayers() {
 function showInspector() {
   const voice = project.layers[active];
   $('layer-name').textContent = ' / '+voice.name;
+  $('inspector-help').textContent = tab === 'Síntesis' ? 'Crea el tono y su movimiento. Cambia Forma para explorar otras texturas.' : tab === 'Envolvente' ? 'Controla cómo empieza, se mantiene y termina cada capa.' : 'Procesa la textura de la capa con filtros, distorsión y eco.';
   $('tabs').replaceChildren(...Object.keys(GROUPS).map(name =>
     button(name,() => { tab = name; showInspector(); },{'aria-pressed':name === tab})));
   const groups = Object.entries(GROUPS[tab]).map(([name, fields]) => {
@@ -296,13 +311,25 @@ function showInspector() {
         tab === 'Envolvente' && name === 'Amplitud')) continue;
       if (key.startsWith('fm') && voice.wave !== 'fm') continue;
       if (key === 'duty' && voice.wave !== 'square') continue;
+      const description = help[key];
       if (typeof rule === 'object') {
-        box.append(field(label,select(rule,voice[key],value => {
+        const control = select(rule,voice[key],value => {
           voice[key] = value;
           remember();
           if (key === 'wave') { showInspector(); showLayers(); }
-        },label)));
-      } else box.append(slider(label,voice[key],rule,max,step,unit,value => { voice[key] = value; }));
+        },label);
+        control.title = description;
+        control.addEventListener('focus',() => { $('inspector-help').textContent = description; });
+        control.addEventListener('mouseenter',() => { $('inspector-help').textContent = description; });
+        box.append(field(label,control));
+      } else {
+        const control = slider(label,voice[key],rule,max,step,unit,value => { voice[key] = value; });
+        control.title = description;
+        control.addEventListener('focusin',() => { $('inspector-help').textContent = description; });
+        control.addEventListener('mouseenter',() => { $('inspector-help').textContent = description; });
+        control.querySelector('input').setAttribute('aria-description',description);
+        box.append(control);
+      }
     }
     return box;
   });
@@ -395,9 +422,9 @@ $('remove').onclick = () => change(() => {
 });
 $('mode').onclick = () => change(() => { project.mode = !project.mode; });
 $('clear').onclick = () => change(() => { project.steps.forEach(step => { step.on = false; }); });
-$('undo').onclick = () => restore(past,future);
-$('redo').onclick = () => restore(future,past);
-$('play').onclick = start;
+$('undo').onclick = $('undo-top').onclick = () => restore(past,future);
+$('redo').onclick = $('redo-top').onclick = () => restore(future,past);
+$('play').onclick = () => start();
 $('stop').onclick = () => stop();
 $('loop').onclick = () => {
   loop = !loop;
@@ -459,17 +486,19 @@ $('download').onclick = () => withAudio('export',audio => {
   status('WAV generado');
 });
 document.addEventListener('keydown',event => {
+  if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'z' && !event.target.closest('dialog')) {
+    event.preventDefault();
+    if (event.shiftKey) restore(future,past);
+    else restore(past,future);
+    return;
+  }
   if (event.target.closest('input,select,textarea,dialog') || event.repeat) return;
   if (event.code === 'Space' && !event.target.closest('button,a')) {
     event.preventDefault();
     if (source) stop();
     else start();
   }
-  if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'z') {
-    event.preventDefault();
-    if (event.shiftKey) restore(future,past);
-    else restore(past,future);
-  }
+
 });
 new ResizeObserver(() => { if (!source) paint(); }).observe($('wave'));
 persist();

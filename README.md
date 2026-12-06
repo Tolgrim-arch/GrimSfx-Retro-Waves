@@ -6,7 +6,7 @@
 
 ## Laboratorio SFX
 
-Editor de efectos de sonido para videojuegos con interfaz pixelada y síntesis en el navegador. La portada abre el estudio. El enlace **Modo clásico** abre el editor original en español e inglés.
+Editor de efectos de sonido para videojuegos con interfaz pixelada y síntesis en el navegador. La portada abre el estudio.
 
 - **Biblioteca** de presets por familia, búsqueda, favoritos, variaciones y generación aleatoria.
 - **Mezclador** de hasta ocho capas con volumen, panorama, solo y silencio. Cada capa admite inicio y repeticiones independientes.
@@ -14,7 +14,7 @@ Editor de efectos de sonido para videojuegos con interfaz pixelada y síntesis e
 - **Procesamiento** por capa con filtros resonantes de corte variable, saturación, reducción de bits y de frecuencia efectiva, inversión y eco.
 - **Secuenciador** de 16 pasos con nota relativa en semitonos, velocidad, tempo, resolución, swing y gate. Un gate inferior al 100 % acorta cada disparo. Al 100 % las colas se superponen.
 - **Exportación PCM WAV** mono o estéreo a 22.05, 44.1 o 48 kHz y 8, 16 o 24 bits. La normalización es opcional. El nivel de monitor afecta solo a la escucha.
-- **Proyectos JSON** con autoguardado local y deshacer/rehacer. También puedes importar el JSON de parámetros del editor clásico.
+- **Proyectos JSON** con autoguardado local y deshacer/rehacer. También puedes importar archivos JSON de parámetros anteriores.
 
 ### Ejecutar localmente
 
@@ -24,7 +24,7 @@ El repositorio es estático y no tiene dependencias de compilación. Ejecuta un 
 python3 -m http.server 3000
 ```
 
-El estudio se abre en `http://localhost:3000/` y la versión clásica en `http://localhost:3000/classic.html`. Los módulos y el worker necesitan HTTP o HTTPS.
+El estudio se abre en `http://localhost:3000/`. Los módulos y el worker necesitan HTTP o HTTPS.
 
 ### Código
 
